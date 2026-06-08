@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P2P 分布式日志收集系统</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="logo">
+      <span class="logo-icon">🌐</span>
+      <h1>P2P 日志收集系统</h1>
+    </div>
+    <div class="header-stats">
+      <div class="stat-badge">
+        <span class="stat-label">节点数</span>
+        <span class="stat-value" id="nodeCount">1</span>
+      </div>
+      <div class="stat-badge">
+        <span class="stat-label">总日志</span>
+        <span class="stat-value" id="totalLogs">0</span>
+      </div>
+      <div class="stat-badge">
+        <span class="stat-label">日志/秒</span>
+        <span class="stat-value" id="logsPerSecond">0</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <aside class="sidebar">
+      <div class="panel">
+        <h2>节点列表</h2>
+        <div class="node-list" id="nodeList">
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>当前节点状态</h2>
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="status-label">CPU</span>
+            <div class="progress-bar">
+              <div class="progress-fill cpu" id="cpuBar"></div>
+            </div>
+            <span class="status-value" id="cpuValue">0%</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">内存</span>
+            <div class="progress-bar">
+              <div class="progress-fill memory" id="memoryBar"></div>
+            </div>
+            <span class="status-value" id="memoryValue">0%</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">节点名</span>
+            <span class="status-value text" id="nodeName">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">运行时间</span>
+            <span class="status-value text" id="uptime">-</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>日志分类</h2>
+        <div class="level-stats" id="levelStats">
+        </div>
+      </div>
+    </aside>
+
+    <section class="content">
+      <div class="panel topology-panel">
+        <div class="panel-header">
+          <h2>网络拓扑</h2>
+          <div class="topology-controls">
+            <button class="btn" onclick="fitTopology()">适配视图</button>
+            <button class="btn" onclick="refreshTopology()">刷新</button>
+          </div>
+        </div>
+        <div id="topology-graph" class="topology-graph"></div>
+      </div>
+
+      <div class="panel query-panel">
+        <div class="panel-header">
+          <h2>分布式查询</h2>
+        </div>
+        <div class="query-form">
+          <div class="query-tabs">
+            <button class="tab-btn active" data-tab="search" onclick="switchTab('search')">搜索</button>
+            <button class="tab-btn" data-tab="sql" onclick="switchTab('sql')">SQL</button>
+          </div>
+          
+          <div class="tab-content" id="tab-search">
+            <div class="form-row">
+              <input type="text" id="searchInput" placeholder="输入关键词搜索日志..." class="form-input search-input">
+            </div>
+            <div class="form-row form-inline">
+              <select id="sourceSelect" class="form-input">
+                <option value="">全部来源</option>
+                <option value="nginx">Nginx</option>
+                <option value="syslog">Syslog</option>
+                <option value="json">JSON</option>
+                <option value="api">API</option>
+              </select>
+              <select id="levelSelect" class="form-input">
+                <option value="">全部级别</option>
+                <option value="error">Error</option>
+                <option value="warn">Warning</option>
+                <option value="info">Info</option>
+                <option value="debug">Debug</option>
+              </select>
+              <input type="number" id="limitInput" value="50" min="1" max="1000" class="form-input limit-input">
+            </div>
+          </div>
+
+          <div class="tab-content hidden" id="tab-sql">
+            <textarea id="sqlInput" class="form-textarea" placeholder="SELECT * FROM logs WHERE level = 'error' LIMIT 100">SELECT * FROM logs ORDER BY timestamp DESC LIMIT 50</textarea>
+            <div class="sql-hint">提示：仅允许 SELECT 查询，查询在每个节点的本地 SQLite 数据库上执行</div>
+          </div>
+
+          <div class="query-actions">
+            <label class="checkbox-label">
+              <input type="checkbox" id="queryAllNodes" checked>
+              分布式查询所有节点
+            </label>
+            <button class="btn btn-primary" onclick="executeQuery()">
+              <span class="btn-icon">🔍</span>
+              查询
+            </button>
+          </div>
+        </div>
+
+        <div class="query-results" id="queryResults">
+          <div class="results-header">
+            <h3>查询结果</h3>
+            <div class="results-summary" id="resultsSummary"></div>
+          </div>
+          <div class="results-hit-nodes" id="hitNodes"></div>
+          <div class="results-table-container">
+            <table class="results-table" id="resultsTable">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>节点</th>
+                  <th>来源</th>
+                  <th>级别</th>
+                  <th>消息</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="live-logs-bar">
+    <div class="live-indicator">
+      <span class="live-dot"></span>
+      实时日志
+    </div>
+    <div class="live-logs" id="liveLogs"></div>
+  </div>
+
+  <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/topology.js"></script>
+  <script src="js/query.js"></script>
+</body>
+</html>

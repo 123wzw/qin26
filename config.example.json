@@ -1,0 +1,30 @@
+{
+  "nodeId": "node-default",
+  "nodeName": "Default Node",
+  "signalingServer": "ws://localhost:8080",
+  "webPort": 3000,
+  "logSources": [
+    {
+      "type": "nginx",
+      "path": "/var/log/nginx/access.log",
+      "format": "combined"
+    },
+    {
+      "type": "syslog",
+      "path": "/var/log/syslog"
+    },
+    {
+      "type": "json",
+      "path": "/var/log/app/app.log"
+    }
+  ],
+  "storage": {
+    "path": "./data/logs.db",
+    "maxSizeMB": 1024
+  },
+  "p2p": {
+    "iceServers": [
+      { "urls": "stun:stun.l.google.com:19302" }
+    ]
+  }
+}

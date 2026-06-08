@@ -1,0 +1,37 @@
+{
+  "name": "p2p-log-collector",
+  "version": "1.0.0",
+  "description": "分布式P2P日志收集系统，基于WebRTC数据通道的mesh网络",
+  "main": "agent/index.js",
+  "scripts": {
+    "start": "node agent/index.js",
+    "signaling": "node signaling-server/index.js",
+    "web": "node web/server.js",
+    "cli": "node cli/index.js",
+    "demo": "node scripts/run-demo.js"
+  },
+  "bin": {
+    "p2plog": "./cli/index.js"
+  },
+  "keywords": [
+    "p2p",
+    "webrtc",
+    "log",
+    "collector",
+    "distributed"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^4.1.2",
+    "commander": "^11.1.0",
+    "express": "^4.18.2",
+    "socket.io": "^4.7.4",
+    "socket.io-client": "^4.7.4",
+    "sql.js": "^1.14.1",
+    "systeminformation": "^5.21.22",
+    "tail": "^2.2.6",
+    "uuid": "^9.0.1",
+    "ws": "^8.16.0"
+  }
+}
